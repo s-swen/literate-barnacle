@@ -1,0 +1,12 @@
+README.md
+pyproject.toml
+slotwise.egg-info/PKG-INFO
+slotwise.egg-info/SOURCES.txt
+slotwise.egg-info/dependency_links.txt
+slotwise.egg-info/requires.txt
+slotwise.egg-info/top_level.txt
+tests/test_auth_visible.py
+tests/test_cancellation_visible.py
+tests/test_dashboard_visible.py
+tests/test_postgresql_environment_visible.py
+tests/test_reservation_visible.py
