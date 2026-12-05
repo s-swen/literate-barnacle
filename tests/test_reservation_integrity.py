@@ -126,3 +126,21 @@ def test_concurrent_bookings_never_exceed_capacity(client, db):
         .where(Reservation.session_id == 2, Reservation.status == "active")
     ) == 1
     assert db.get(EventSession, 2).available_slots == 0
+
+
+@pytest.mark.behavior("database_constraints")
+def test_database_enforces_active_uniqueness_and_slot_upper_bound(db):
+    from sqlalchemy import inspect
+
+    inspector = inspect(db.get_bind())
+    indexes = {
+        index["name"]: index
+        for index in inspector.get_indexes("reservations")
+    }
+    checks = {
+        constraint["name"]
+        for constraint in inspector.get_check_constraints("sessions")
+    }
+
+    assert "uq_reservations_active_user_session" in indexes
+    assert "ck_sessions_available_slots_within_capacity" in checks
