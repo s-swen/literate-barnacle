@@ -32,6 +32,10 @@ def create_reservation(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
+    except ReservationNotFound as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
 
 
 @router.get("/api/reservations/me", response_model=list[ReservationResponse])
@@ -40,9 +44,10 @@ def my_reservations(
     status_filter: Literal["active", "cancelled"] = Query(alias="status"),
     db: Session = Depends(get_db),
 ):
-    query = select(Reservation).where(Reservation.user_id == user.id)
-    if status_filter == "cancelled":
-        query = query.where(Reservation.status == "cancelled")
+    query = select(Reservation).where(
+        Reservation.user_id == user.id,
+        Reservation.status == status_filter,
+    )
     return db.scalars(query.order_by(Reservation.created_at.desc())).all()
 
 
