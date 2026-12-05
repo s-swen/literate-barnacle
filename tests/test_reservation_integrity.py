@@ -19,6 +19,29 @@ def test_missing_session_returns_404_without_writes(client, db):
     assert db.scalar(select(func.count()).select_from(ReservationAudit)) == 0
 
 
+
+@pytest.mark.behavior("duplicate_no_side_effects")
+def test_duplicate_active_reservation_changes_nothing(client, db):
+    first = client.post("/api/sessions/1/reservations", headers=auth(1))
+    before_audits = db.scalar(select(func.count()).select_from(ReservationAudit))
+
+    retry = client.post("/api/sessions/1/reservations", headers=auth(1))
+
+    assert first.status_code == 201
+    assert retry.status_code == 409
+    db.expire_all()
+    assert db.get(EventSession, 1).available_slots == 2
+    assert db.scalar(
+        select(func.count())
+        .select_from(Reservation)
+        .where(
+            Reservation.user_id == 1,
+            Reservation.session_id == 1,
+            Reservation.status == "active",
+        )
+    ) == 1
+    assert db.scalar(select(func.count()).select_from(ReservationAudit)) == before_audits
+
 @pytest.mark.behavior("capacity")
 def test_full_session_returns_409_without_creating_audit(client, db):
     for user_id in (1, 2, 3):
