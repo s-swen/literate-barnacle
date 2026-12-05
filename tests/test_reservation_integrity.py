@@ -26,7 +26,7 @@ def test_full_session_returns_409_without_creating_audit(client, db):
         assert response.status_code == 201
 
     before_audits = db.scalar(select(func.count()).select_from(ReservationAudit))
-    response = client.post("/api/sessions/1/reservations", headers=auth(1))
+    response = client.post("/api/sessions/1/reservations", headers=auth(4))
 
     assert response.status_code == 409
     db.expire_all()
