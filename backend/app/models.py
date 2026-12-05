@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -19,6 +19,10 @@ class EventSession(Base):
     __table_args__ = (
         CheckConstraint("capacity >= 0", name="ck_sessions_capacity_nonnegative"),
         CheckConstraint("available_slots >= 0", name="ck_sessions_slots_nonnegative"),
+        CheckConstraint(
+            "available_slots <= capacity",
+            name="ck_sessions_available_slots_within_capacity",
+        ),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
@@ -35,6 +39,13 @@ class Reservation(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('active', 'cancelled')", name="ck_reservation_status"
+        ),
+        Index(
+            "uq_reservations_active_user_session",
+            "user_id",
+            "session_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
         ),
     )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
