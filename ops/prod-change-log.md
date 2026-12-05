@@ -61,6 +61,34 @@ The application changes must make reservation state, session capacity, and the
 corresponding audit row commit or roll back together. Booking must be safe under
 concurrency; cancellation must be owner-checked and idempotent.
 
+
+**Learning-clone implementation status**
+
+The implementation is being developed on branch `fix/reservation-integrity`.
+The following code changes are present in that branch:
+
+- `backend/app/services/reservation_service.py`: session-row locking,
+  duplicate-active rejection, capacity calculation from active rows, one
+  transaction for reservation/capacity/audit, owner-checked cancellation, and
+  idempotent repeated cancellation.
+- `backend/app/api/reservations.py`: missing-session `404`, conflict `409`,
+  and an explicit status predicate for both dashboard filters.
+- `backend/app/models.py`: partial unique index metadata and the slot upper
+  bound check constraint.
+- `backend/migrations/versions/0002_reservation_integrity.py`: new revision
+  based on `0001_initial`; deterministic duplicate and capacity repair,
+  one shared timestamp, slot recalculation, and database constraints.
+- `tests/test_reservation_integrity.py`: regression coverage for missing
+  sessions, full capacity, ownership, cancellation idempotency, dashboard
+  filtering, audit rollback, concurrent bookings, and installed constraints.
+
+**Execution evidence:** these edits were committed to the learning branch, but
+the PostgreSQL test runner and local snapshot rehearsal have not yet been run
+from this repository-editing environment. Do not mark those checks as passed
+until they have been executed locally and their actual output reviewed.
+No production dry run or production apply was run. The production change log
+remains a pre-apply plan, not a completed production record.
+
 **What the dry run showed**
 
 **NOT RUN — no production dry run was executed during this review. Do not apply
