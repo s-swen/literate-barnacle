@@ -17,6 +17,9 @@ depends_on = None
 
 def upgrade() -> None:
     connection = op.get_bind()
+    # Freeze application writes while the historical state is normalized and
+    # the matching constraints are installed. Reads remain available.
+    connection.execute(sa.text("LOCK TABLE sessions, reservations IN SHARE ROW EXCLUSIVE MODE"))
     repair_timestamp = datetime.now(UTC)
 
     # First keep one active reservation per user/session. The ordering makes
